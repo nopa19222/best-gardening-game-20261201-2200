@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌻</text></svg>">
+<title>Sunnybrook Garden — a gardening game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #2e4a26; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2c2417; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 10px 14px 14px; }
+  header { background: #fff8e7; border-radius: 12px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+  header h1 small { font-size: 13px; color: #7a6a4f; font-weight: 600; }
+  .stat { background: #f3e6c8; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #season-strip { display: flex; gap: 4px; }
+  .season-chip { background: #e8e0cc; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 700; color: #8a7a5c; }
+  .season-chip.current { background: #7ec850; color: #fff; }
+  #year-bar-wrap { flex: 1 1 120px; height: 8px; background: #e8e0cc; border-radius: 4px; overflow: hidden; min-width: 120px; }
+  #year-bar { height: 100%; width: 0%; background: #7ec850; transition: width .4s; }
+  #goal-label { width: 100%; font-size: 13px; font-weight: 600; color: #6a5a3c; }
+  main { display: flex; gap: 12px; margin-top: 12px; align-items: stretch; }
+  aside { width: 208px; flex: none; background: #fff8e7; border-radius: 12px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 10px; }
+  aside h2 { margin: 2px 0 0; font-size: 15px; }
+  aside h3 { margin: 8px 0 2px; font-size: 13px; color: #7a6a4f; text-transform: uppercase; letter-spacing: .5px; }
+  #tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool { border: 2px solid #d8cba6; background: #fffdf4; border-radius: 8px; padding: 8px 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .tool:hover { border-color: #7ec850; }
+  .tool.active { background: #7ec850; color: #fff; border-color: #5da33c; }
+  #seed-picker { display: flex; flex-wrap: wrap; gap: 5px; }
+  .seed-pick { border: 2px solid #d8cba6; background: #fffdf4; border-radius: 7px; padding: 4px 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .seed-pick.active { background: #f2c200; border-color: #c9a100; }
+  .seed-pick.empty { opacity: .45; }
+  .shop-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dashed #e0d3ae; font-size: 13px; }
+  .shop-label { flex: 1; font-weight: 600; }
+  .shop-count { font-weight: 800; color: #5da33c; }
+  .buy { border: 1px solid #c9a100; background: #ffe98a; border-radius: 6px; padding: 3px 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .buy:hover { background: #ffd640; }
+  #basket { font-size: 13px; }
+  .basket-row { padding: 2px 0; }
+  .basket-empty { color: #8a7a5c; font-style: italic; }
+  #garden-wrap { flex: 1; background: #fff8e7; border-radius: 12px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+  #game { width: 100%; height: auto; display: block; border-radius: 8px; cursor: pointer; touch-action: none; }
+  #tool-hint { margin-top: 8px; font-size: 14px; font-weight: 600; color: #5a4a2c; min-height: 20px; }
+  #log { font-size: 13px; color: #6a5a3c; min-height: 68px; }
+  .log-line { padding: 1px 0; }
+  .big-btn { border: none; border-radius: 9px; padding: 10px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  #end-day-btn { background: #3f8fd2; color: #fff; }
+  #end-day-btn:hover { background: #2f6da8; }
+  #end-day-btn:disabled { opacity: .5; cursor: default; }
+  #sell-btn { background: #f2c200; color: #4a3600; }
+  #sell-btn:hover { background: #ffd640; }
+  .small-btn { border: 1px solid #d8cba6; background: #fffdf4; border-radius: 7px; padding: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  #end-banner { display: none; margin-top: 12px; background: #ffd640; border-radius: 10px; padding: 12px; font-size: 17px; font-weight: 800; text-align: center; }
+  footer { margin-top: 10px; color: #cfe3b8; font-size: 12.5px; text-align: center; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌻 Sunnybrook Garden <small>a gardening game</small></h1>
+    <span class="stat" id="season-label">🌸 Spring · Day 1 of 10</span>
+    <span class="stat" id="year-label">Year 1</span>
+    <span class="stat" id="weather-label">☀️ Sunny</span>
+    <span class="stat" id="coins-label">🪙 120</span>
+    <span class="stat" id="harvest-label">🧺 0 harvested</span>
+    <span class="stat" id="rank-label">🌿 Sprout</span>
+    <div id="season-strip"></div>
+    <div id="year-bar-wrap"><div id="year-bar"></div></div>
+    <div id="goal-label"></div>
+  </header>
+  <main>
+    <aside>
+      <h2>🧰 Tool Belt</h2>
+      <div id="tools"></div>
+      <h3>Plant — pick a seed</h3>
+      <div id="seed-picker"></div>
+      <h2>🌱 Seed Shop</h2>
+      <div id="shop"></div>
+      <button class="small-btn" id="mute-btn">🔊 Sound on</button>
+      <button class="small-btn" id="new-game-btn">🌱 New garden</button>
+    </aside>
+    <div id="garden-wrap">
+      <canvas id="game" width="928" height="544" aria-label="Sunnybrook Garden: garden beds with crops at several stages of growth"></canvas>
+      <div id="tool-hint"></div>
+      <div id="log"></div>
+    </div>
+    <aside>
+      <h2>🧺 Harvest Basket</h2>
+      <div id="basket"></div>
+      <button class="big-btn" id="sell-btn">Sell harvest</button>
+      <h2>🌙 End the Day</h2>
+      <button class="big-btn" id="end-day-btn">End Day (Space)</button>
+      <p style="font-size:12.5px;color:#6a5a3c;margin:4px 0 0">Ending the day grows watered crops, dries the soil, rolls tomorrow's weather and may bring aphids. Water before you sleep!</p>
+    </aside>
+  </main>
+  <div id="end-banner"></div>
+  <footer>Click a bed to use the tool in hand · Keys 1–6 switch tools · Space ends the day · Sells at the market price in your basket · Your garden auto-saves</footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
